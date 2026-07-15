@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lyzr AI — Lead Scoring Agent Simulation</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;
+  --surface:#12121a;
+  --surface2:#1a1a26;
+  --border:#2a2a3a;
+  --purple:#7c3aed;
+  --purple-light:#a78bfa;
+  --orange:#f97316;
+  --green:#22c55e;
+  --red:#ef4444;
+  --yellow:#eab308;
+  --blue:#3b82f6;
+  --text:#e2e8f0;
+  --muted:#94a3b8;
+  --slack-bg:#1a1d21;
+  --slack-sidebar:#19171d;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* NAV */
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:0.5rem;font-weight:700;font-size:1rem}
+.nav-logo span{color:var(--purple-light)}
+.nav-badge{background:var(--purple);color:#fff;font-size:0.65rem;padding:0.2rem 0.5rem;border-radius:2rem;font-weight:600}
+.nav-tabs{display:flex;gap:0.25rem}
+.nav-tab{padding:0.4rem 0.9rem;border-radius:0.4rem;cursor:pointer;font-size:0.82rem;color:var(--muted);border:none;background:none;transition:all 0.2s}
+.nav-tab:hover{color:var(--text);background:var(--surface2)}
+.nav-tab.active{color:var(--purple-light);background:rgba(124,58,237,0.15)}
+
+/* LAYOUT */
+.page{display:none;padding:1.5rem;max-width:1200px;margin:0 auto}
+.page.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:0.75rem;padding:1.25rem;margin-bottom:1rem}
+.card-title{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.75rem}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+
+/* STAT CARDS */
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:0.75rem;padding:1.25rem}
+.stat-val{font-size:1.8rem;font-weight:800;line-height:1}
+.stat-label{font-size:0.75rem;color:var(--muted);margin-top:0.3rem}
+.stat-change{font-size:0.72rem;margin-top:0.5rem}
+.up{color:var(--green)}.down{color:var(--red)}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+label{display:block;font-size:0.75rem;color:var(--muted);margin-bottom:0.3rem}
+input,select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:0.4rem;padding:0.55rem 0.75rem;color:var(--text);font-size:0.85rem;outline:none;transition:border 0.2s}
+input:focus,select:focus{border-color:var(--purple)}
+select option{background:var(--surface2)}
+.btn{display:inline-flex;align-items:center;gap:0.4rem;padding:0.6rem 1.25rem;border-radius:0.4rem;font-size:0.85rem;font-weight:600;border:none;cursor:pointer;transition:all 0.2s}
+.btn-primary{background:var(--purple);color:#fff}
+.btn-primary:hover{background:#6d28d9}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--purple-light)}
+.btn-sm{padding:0.35rem 0.75rem;font-size:0.75rem}
+
+/* SCORE BAR */
+.score-factor{margin-bottom:0.75rem}
+.score-factor-header{display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.3rem}
+.score-bar-bg{background:var(--surface2);border-radius:2rem;height:6px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:2rem;transition:width 1s ease;width:0}
+
+/* PIPELINE STEPS */
+.pipeline{display:flex;align-items:center;gap:0;margin:1.5rem 0;overflow-x:auto;padding-bottom:0.5rem}
+.pipeline-step{flex-shrink:0;text-align:center;position:relative}
+.pipeline-dot{width:36px;height:36px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;margin:0 auto 0.4rem;font-size:0.7rem;background:var(--surface);transition:all 0.5s}
+.pipeline-dot.active{border-color:var(--purple);background:rgba(124,58,237,0.2);color:var(--purple-light)}
+.pipeline-dot.done{border-color:var(--green);background:rgba(34,197,94,0.15);color:var(--green)}
+.pipeline-label{font-size:0.65rem;color:var(--muted);white-space:nowrap;max-width:70px}
+.pipeline-line{flex:1;height:2px;background:var(--border);min-width:20px;transition:background 0.5s}
+.pipeline-line.done{background:var(--green)}
+
+/* PRIORITY BADGE */
+.badge{display:inline-flex;align-items:center;gap:0.3rem;padding:0.25rem 0.65rem;border-radius:2rem;font-size:0.72rem;font-weight:700}
+.badge-high{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3)}
+.badge-medium{background:rgba(234,179,8,0.15);color:var(--yellow);border:1px solid rgba(234,179,8,0.3)}
+.badge-low{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3)}
+.badge-new{background:rgba(59,130,246,0.15);color:var(--blue);border:1px solid rgba(59,130,246,0.3)}
+
+/* SLACK SIMULATION */
+.slack-wrap{background:var(--slack-bg);border-radius:0.75rem;overflow:hidden;border:1px solid #2d2d2d}
+.slack-header{background:var(--slack-sidebar);padding:0.6rem 1rem;display:flex;align-items:center;gap:0.5rem;border-bottom:1px solid #2d2d2d}
+.slack-channel{font-size:0.82rem;font-weight:600;color:#d1d2d3}
+.slack-body{padding:1rem}
+.slack-msg{display:flex;gap:0.75rem}
+.slack-avatar{width:34px;height:34px;border-radius:0.4rem;background:var(--purple);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0}
+.slack-msg-content{}
+.slack-sender{font-weight:700;font-size:0.85rem;color:#d1d2d3}
+.slack-time{font-size:0.7rem;color:#9a9b9c;margin-left:0.4rem}
+.slack-text{font-size:0.83rem;color:#d1d2d3;margin-top:0.2rem;line-height:1.5}
+.slack-attachment{background:#1d1d21;border-left:3px solid var(--green);border-radius:0 0.4rem 0.4rem 0;padding:0.75rem;margin-top:0.5rem}
+.slack-att-title{font-weight:700;font-size:0.82rem;color:var(--green);margin-bottom:0.4rem}
+.slack-att-field{display:flex;gap:0.5rem;font-size:0.78rem;margin-bottom:0.2rem}
+.slack-att-key{color:#9a9b9c;min-width:100px}
+.slack-att-val{color:#d1d2d3;font-weight:500}
+
+/* SCENARIO BUTTONS */
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1.5rem}
+.scenario-btn{background:var(--surface2);border:1px solid var(--border);border-radius:0.6rem;padding:0.85rem 1rem;cursor:pointer;text-align:left;transition:all 0.2s;color:var(--text)}
+.scenario-btn:hover{border-color:var(--purple-light);background:rgba(124,58,237,0.08)}
+.scenario-btn.active{border-color:var(--purple);background:rgba(124,58,237,0.12)}
+.scenario-title{font-size:0.82rem;font-weight:600;margin-bottom:0.25rem}
+.scenario-desc{font-size:0.72rem;color:var(--muted)}
+
+/* SDR CARDS */
+.sdr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem}
+.sdr-card{background:var(--surface2);border:1px solid var(--border);border-radius:0.6rem;padding:0.85rem;text-align:center;transition:all 0.3s}
+.sdr-card.assigned{border-color:var(--green);background:rgba(34,197,94,0.08)}
+.sdr-avatar{width:40px;height:40px;border-radius:50%;margin:0 auto 0.4rem;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem}
+.sdr-name{font-size:0.8rem;font-weight:600}
+.sdr-region{font-size:0.7rem;color:var(--muted)}
+.sdr-status{font-size:0.65rem;margin-top:0.3rem}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:0.7rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;padding:0.6rem 0.75rem;border-bottom:1px solid var(--border)}
+td{padding:0.65rem 0.75rem;border-bottom:1px solid rgba(42,42,58,0.5);font-size:0.82rem}
+tr:hover td{background:rgba(255,255,255,0.02)}
+
+/* SLA TIMER */
+.sla-alert{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:0.6rem;padding:1rem;display:flex;align-items:center;gap:0.75rem}
+.sla-icon{font-size:1.5rem}
+.sla-text{font-size:0.85rem}
+.sla-title{font-weight:700;color:var(--red);margin-bottom:0.2rem}
+
+/* UTM DEBUG */
+.debug-step{display:flex;gap:0.75rem;margin-bottom:1rem;align-items:flex-start}
+.debug-num{width:24px;height:24px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0;margin-top:0.1rem}
+.debug-num.pass{background:rgba(34,197,94,0.15);border-color:var(--green);color:var(--green)}
+.debug-num.fail{background:rgba(239,68,68,0.15);border-color:var(--red);color:var(--red)}
+.debug-num.warn{background:rgba(234,179,8,0.15);border-color:var(--yellow);color:var(--yellow)}
+.debug-content{}
+.debug-title{font-size:0.82rem;font-weight:600;margin-bottom:0.15rem}
+.debug-detail{font-size:0.75rem;color:var(--muted);font-family:monospace}
+
+/* G2 CARD */
+.g2-signal{background:var(--surface2);border:1px solid var(--orange);border-radius:0.6rem;padding:1rem;position:relative}
+.g2-pulse{width:10px;height:10px;background:var(--orange);border-radius:50%;position:absolute;top:1rem;right:1rem;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+
+/* PROGRESS RING */
+.score-ring{position:relative;width:100px;height:100px;margin:0 auto}
+.score-ring svg{transform:rotate(-90deg)}
+.score-ring-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.score-ring-num{font-size:1.4rem;font-weight:800}
+.score-ring-label{font-size:0.6rem;color:var(--muted)}
+
+/* TABS inside page */
+.inner-tabs{display:flex;gap:0.5rem;margin-bottom:1.25rem;border-bottom:1px solid var(--border);padding-bottom:0.75rem}
+.inner-tab{padding:0.35rem 0.85rem;border-radius:0.35rem;cursor:pointer;font-size:0.8rem;color:var(--muted);border:none;background:none;transition:all 0.2s}
+.inner-tab:hover{color:var(--text)}
+.inner-tab.active{color:var(--purple-light);background:rgba(124,58,237,0.12)}
+.inner-panel{display:none}
+.inner-panel.active{display:block}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:1.5rem}
+.page-title{font-size:1.3rem;font-weight:700;margin-bottom:0.25rem}
+.page-sub{font-size:0.82rem;color:var(--muted)}
+
+/* FLOW VIZ */
+.flow-node{background:var(--surface2);border:1px solid var(--border);border-radius:0.5rem;padding:0.6rem 0.85rem;font-size:0.75rem;text-align:center;transition:all 0.4s}
+.flow-node.lit{border-color:var(--purple);background:rgba(124,58,237,0.15);color:var(--purple-light)}
+.flow-node.done{border-color:var(--green);background:rgba(34,197,94,0.1);color:var(--green)}
+.flow-arrow{color:var(--muted);font-size:0.8rem;margin:0 0.3rem}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* MOBILE */
+@media(max-width:768px){
+  .grid2,.grid3,.grid4,.sdr-grid,.form-grid,.scenario-grid{grid-template-columns:1fr}
+  .pipeline{gap:0}
+  .pipeline-line{min-width:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#7c3aed" opacity="0.3"/><path d="M8 12l3 3 5-5" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Lyzr</span> AI &nbsp;<span style="color:var(--muted);font-weight:400">Lead Scoring Agent</span>
+    <span class="nav-badge">SIMULATION</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('simulator')">▶ Simulator</button>
+    <button class="nav-tab" onclick="showPage('sdr')">SDR View</button>
+    <button class="nav-tab" onclick="showPage('marketing')">Marketing</button>
+    <button class="nav-tab" onclick="showPage('ceo')">CEO Report</button>
+    <button class="nav-tab" onclick="showPage('docs')">Documentation</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PAGE: SIMULATOR -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div id="page-simulator" class="page active">
+  <div class="page-header">
+    <div class="page-title">Lead Scoring Agent — Live Simulation</div>
+    <div class="page-sub">Submit a lead or pick a scenario. Watch every system respond in real-time.</div>
+  </div>
+
+  <!-- SCENARIOS -->
+  <div class="card">
+    <div class="card-title">Quick Scenarios</div>
+    <div class="scenario-grid">
+      <button class="scenario-btn" onclick="loadScenario('vp_eng')">
+        <div class="scenario-title">🔥 VP Engineering — US, LinkedIn Ad</div>
+        <div class="scenario-desc">500-person SaaS, work email, paid source → expect HIGH priority</div>
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('cfo_f500')">
+        <div class="scenario-title">💎 CFO — Fortune 500, G2 Intent Signal</div>
+        <div class="scenario-desc">Enterprise buyer actively comparing competitors on G2</div>
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('intern')">
+        <div class="scenario-title">📉 Student Intern — Gmail, Direct Traffic</div>
+        <div class="scenario-desc">Small company, personal email → expect LOW priority</div>
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('sla_breach')">
+        <div class="scenario-title">🚨 SLA Breach — 3 Uncontacted High Leads</div>
+        <div class="scenario-desc">4 hours passed, no SDR response. Simulate incident response.</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <!-- FORM -->
+    <div class="card">
+      <div class="card-title">Book a Demo — Lead Capture Form</div>
+      <div style="background:var(--surface2);border-radius:0.5rem;padding:0.6rem 0.75rem;margin-bottom:1rem;font-size:0.72rem;color:var(--muted);font-family:monospace">
+        🏷 UTM: <span id="utm-display">utm_source=website&utm_medium=organic</span>
+      </div>
+      <div class="form-grid">
+        <div><label>First Name</label><input id="f-fname" type="text" value="Sarah"/></div>
+        <div><label>Last Name</label><input id="f-lname" type="text" value="Chen"/></div>
+        <div><label>Work Email</label><input id="f-email" type="email" value="sarah@techcorp.com"/></div>
+        <div><label>Company Name</label><input id="f-company" type="text" value="TechCorp Inc"/></div>
+        <div>
+          <label>Job Title</label>
+          <select id="f-title">
+            <option value="c_suite">C-Suite (CEO/CTO/CFO/COO)</option>
+            <option value="vp" selected>VP / Vice President</option>
+            <option value="director">Director</option>
+            <option value="manager">Manager</option>
+            <option value="individual">Individual Contributor</option>
+            <option value="student">Student / Intern</option>
+          </select>
+        </div>
+        <div>
+          <label>Company Size</label>
+          <select id="f-size">
+            <option value="enterprise">Enterprise (1000+)</option>
+            <option value="large" selected>Large (500-999)</option>
+            <option value="mid">Mid-market (100-499)</option>
+            <option value="smb">SMB (10-99)</option>
+            <option value="startup">Startup (1-9)</option>
+          </select>
+        </div>
+        <div>
+          <label>Location / Region</label>
+          <select id="f-location">
+            <option value="us" selected>United States</option>
+            <option value="europe">Europe</option>
+            <option value="india">India / APAC</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label>Lead Source</label>
+          <select id="f-source">
+            <option value="linkedin_paid">LinkedIn Paid Ad</option>
+            <option value="google_paid">Google Paid Ad</option>
+            <option value="g2_intent">G2 Intent Signal</option>
+            <option value="organic">Organic / SEO</option>
+            <option value="direct">Direct</option>
+            <option value="referral">Referral</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:0.5rem">
+        <button class="btn btn-primary" onclick="runSimulation()" style="flex:1">▶ Submit Demo Request</button>
+        <button class="btn btn-ghost" onclick="resetSim()">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- PIPELINE VIZ -->
+    <div>
+      <div class="card" style="margin-bottom:0.75rem">
+        <div class="card-title">Lead Journey — Live Pipeline</div>
+        <div class="pipeline" id="pipeline">
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-gtm">GTM</div><div class="pipeline-label">GTM Fires</div></div>
+          <div class="pipeline-line" id="pl-1"></div>
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-vercel">⚡</div><div class="pipeline-label">Vercel Edge</div></div>
+          <div class="pipeline-line" id="pl-2"></div>
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-apollo">🔍</div><div class="pipeline-label">Apollo Enrich</div></div>
+          <div class="pipeline-line" id="pl-3"></div>
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-score">📊</div><div class="pipeline-label">Scoring</div></div>
+          <div class="pipeline-line" id="pl-4"></div>
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-hubspot">🟠</div><div class="pipeline-label">HubSpot</div></div>
+          <div class="pipeline-line" id="pl-5"></div>
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-route">🗺</div><div class="pipeline-label">Geo Route</div></div>
+          <div class="pipeline-line" id="pl-6"></div>
+          <div class="pipeline-step"><div class="pipeline-dot" id="ps-slack">💬</div><div class="pipeline-label">Slack Alert</div></div>
+        </div>
+      </div>
+
+      <!-- SCORE OUTPUT -->
+      <div class="card" id="score-output" style="display:none">
+        <div class="card-title">Lead Score Breakdown</div>
+        <div style="display:flex;gap:1.5rem;align-items:center;margin-bottom:1.25rem">
+          <div class="score-ring">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="var(--surface2)" stroke-width="8"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="var(--purple)" stroke-width="8"
+                stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke-linecap="round"
+                id="score-ring-circle" style="transition:stroke-dashoffset 1.5s ease"/>
+            </svg>
+            <div class="score-ring-text">
+              <div class="score-ring-num" id="score-num">0</div>
+              <div class="score-ring-label">/ 100</div>
+            </div>
+          </div>
+          <div style="flex:1">
+            <div style="margin-bottom:0.5rem">Priority: <span id="priority-badge"></span></div>
+            <div style="font-size:0.78rem;color:var(--muted)" id="score-summary"></div>
+          </div>
+        </div>
+        <div id="score-factors"></div>
+      </div>
+
+      <!-- APOLLO ENRICHMENT -->
+      <div class="card" id="apollo-output" style="display:none">
+        <div class="card-title">Apollo Enrichment</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;font-size:0.78rem" id="apollo-data"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SDR ASSIGNMENT -->
+  <div class="card" id="sdr-output" style="display:none">
+    <div class="card-title">Geo-Based Round-Robin — SDR Assignment</div>
+    <div class="sdr-grid" id="sdr-cards"></div>
+    <div style="margin-top:0.75rem;padding:0.75rem;background:var(--surface2);border-radius:0.5rem;font-size:0.78rem;color:var(--muted)" id="rr-logic"></div>
+  </div>
+
+  <!-- SLACK NOTIFICATION -->
+  <div id="slack-output" style="display:none">
+    <div class="card-title" style="margin-bottom:0.5rem">Slack Notification — SDR Receives</div>
+    <div class="slack-wrap" id="slack-msg-container"></div>
+  </div>
+
+  <!-- SLA BREACH ALERT -->
+  <div id="sla-output" style="display:none;margin-top:1rem">
+    <div class="sla-alert">
+      <div class="sla-icon">🚨</div>
+      <div class="sla-text">
+        <div class="sla-title">SLA BREACH DETECTED — 3 HIGH PRIORITY LEADS UNCONTACTED (4+ HOURS)</div>
+        <div style="color:var(--muted);font-size:0.78rem;margin-top:0.3rem">Immediate actions triggered: Manager notified in #sdr-alerts • Auto-escalation message sent to leads • Round-robin pool paused pending review</div>
+        <div style="margin-top:0.75rem;display:flex;gap:0.5rem">
+          <button class="btn btn-sm" style="background:var(--red);color:#fff">Notify Manager</button>
+          <button class="btn btn-sm btn-ghost">View Prevention Plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PAGE: SDR VIEW -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div id="page-sdr" class="page">
+  <div class="page-header">
+    <div class="page-title">SDR Dashboard</div>
+    <div class="page-sub">Real-time lead queue with SLA timers and priority scoring</div>
+  </div>
+
+  <div class="grid4" style="margin-bottom:1rem">
+    <div class="stat-card"><div class="stat-val" style="color:var(--green)">12</div><div class="stat-label">Today's Leads</div><div class="stat-change up">↑ 4 vs yesterday</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--red)">3</div><div class="stat-label">Needs Response</div><div class="stat-change down">SLA at risk</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--yellow)">18min</div><div class="stat-label">Avg Response Time</div><div class="stat-change up">↑ vs 24min SLA target</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--purple-light)">5</div><div class="stat-label">Demos Booked</div><div class="stat-change up">↑ 2 vs yesterday</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <div class="card-title" style="margin:0">Live Lead Queue — US East Region (Sarah K)</div>
+      <span class="badge badge-new">● Live</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Lead</th><th>Company</th><th>Score</th><th>Priority</th><th>Source</th><th>SLA Timer</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>James Wu</strong><br><span style="color:var(--muted);font-size:0.72rem">VP Engineering</span></td>
+          <td>Stripe<br><span style="color:var(--muted);font-size:0.72rem">Enterprise • US</span></td>
+          <td><strong style="color:var(--green)">92</strong></td>
+          <td><span class="badge badge-high">● HIGH</span></td>
+          <td>LinkedIn Paid</td>
+          <td><span style="color:var(--red);font-weight:600">3h 42m ⚠</span></td>
+          <td><button class="btn btn-sm btn-primary">Reach Out</button></td>
+        </tr>
+        <tr>
+          <td><strong>Priya Nair</strong><br><span style="color:var(--muted);font-size:0.72rem">CTO</span></td>
+          <td>Razorpay<br><span style="color:var(--muted);font-size:0.72rem">Large • US</span></td>
+          <td><strong style="color:var(--green)">87</strong></td>
+          <td><span class="badge badge-high">● HIGH</span></td>
+          <td>G2 Intent</td>
+          <td><span style="color:var(--red);font-weight:600">4h 11m ⚠</span></td>
+          <td><button class="btn btn-sm btn-primary">Reach Out</button></td>
+        </tr>
+        <tr>
+          <td><strong>Marcus Bell</strong><br><span style="color:var(--muted);font-size:0.72rem">VP Product</span></td>
+          <td>Figma<br><span style="color:var(--muted);font-size:0.72rem">Large • US</span></td>
+          <td><strong style="color:var(--green)">85</strong></td>
+          <td><span class="badge badge-high">● HIGH</span></td>
+          <td>Google Paid</td>
+          <td><span style="color:var(--red);font-weight:600">4h 28m ⚠</span></td>
+          <td><button class="btn btn-sm btn-primary">Reach Out</button></td>
+        </tr>
+        <tr>
+          <td><strong>Lisa Tang</strong><br><span style="color:var(--muted);font-size:0.72rem">Director Ops</span></td>
+          <td>Notion<br><span style="color:var(--muted);font-size:0.72rem">Mid-market • US</span></td>
+          <td><strong style="color:var(--yellow)">68</strong></td>
+          <td><span class="badge badge-medium">● MED</span></td>
+          <td>Organic</td>
+          <td><span style="color:var(--muted)">1h 12m</span></td>
+          <td><button class="btn btn-sm btn-ghost">Queue</button></td>
+        </tr>
+        <tr>
+          <td><strong>Tom Harvey</strong><br><span style="color:var(--muted);font-size:0.72rem">Manager</span></td>
+          <td>Acme Corp<br><span style="color:var(--muted);font-size:0.72rem">SMB • US</span></td>
+          <td><strong style="color:var(--red)">28</strong></td>
+          <td><span class="badge badge-low">● LOW</span></td>
+          <td>Direct</td>
+          <td><span style="color:var(--muted)">45m</span></td>
+          <td><button class="btn btn-sm btn-ghost">Nurture</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">SLA Breach — Immediate Action Plan</div>
+    <div class="sla-alert" style="margin-bottom:1rem">
+      <div class="sla-icon">🚨</div>
+      <div>
+        <div class="sla-title">3 HIGH PRIORITY LEADS UNCONTACTED — 4+ HOURS</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:0.3rem">Auto-escalation triggered at 2-hour mark. Manager notified. Leads re-assigned from round-robin pool.</div>
+      </div>
+    </div>
+    <div style="font-size:0.82rem">
+      <div style="font-weight:600;margin-bottom:0.75rem">Prevention System (to be built):</div>
+      <div class="debug-step">
+        <div class="debug-num pass">1</div>
+        <div><div class="debug-title">Auto-alert at 2hr mark</div><div class="debug-detail">n8n workflow: IF lead.score ≥ 80 AND time_since_created > 120min AND no_activity → ping SDR @mention in Slack</div></div>
+      </div>
+      <div class="debug-step">
+        <div class="debug-num warn">2</div>
+        <div><div class="debug-title">Escalate at 3hr mark</div><div class="debug-detail">n8n: notify SDR manager in #sdr-alerts with lead list + SLA breach count</div></div>
+      </div>
+      <div class="debug-step">
+        <div class="debug-num fail">3</div>
+        <div><div class="debug-title">Re-assign at 4hr mark</div><div class="debug-detail">Auto-reassign to next available SDR in round-robin. Log original assignee miss rate.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PAGE: MARKETING -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div id="page-marketing" class="page">
+  <div class="page-header">
+    <div class="page-title">Marketing Dashboard</div>
+    <div class="page-sub">Attribution, UTM tracking, campaign performance, and debug tools</div>
+  </div>
+
+  <div class="inner-tabs">
+    <button class="inner-tab active" onclick="showInner('marketing','attribution')">Attribution</button>
+    <button class="inner-tab" onclick="showInner('marketing','utm')">UTM Setup</button>
+    <button class="inner-tab" onclick="showInner('marketing','debug')">Debug: Unknown Source</button>
+    <button class="inner-tab" onclick="showInner('marketing','g2')">G2 Integration</button>
+  </div>
+
+  <div id="marketing-attribution" class="inner-panel active">
+    <div class="grid4" style="margin-bottom:1rem">
+      <div class="stat-card"><div class="stat-val" style="color:var(--purple-light)">247</div><div class="stat-label">MQLs This Month</div><div class="stat-change up">↑ 18% vs last month</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--green)">34%</div><div class="stat-label">Demo Booking Rate</div><div class="stat-change up">↑ 6% vs last month</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--orange)">$2,840</div><div class="stat-label">CAC (blended)</div><div class="stat-change down">↑ $200 vs last month</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--blue)">18 days</div><div class="stat-label">Avg Sales Cycle</div><div class="stat-change up">↓ 3 days improvement</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">MQLs by Source — This Month</div>
+      <table>
+        <thead><tr><th>Source</th><th>MQLs</th><th>High Priority</th><th>Demo Rate</th><th>Pipeline</th><th>CAC</th></tr></thead>
+        <tbody>
+          <tr><td>LinkedIn Paid</td><td>89</td><td style="color:var(--green)">67%</td><td>42%</td><td style="color:var(--green)">$284,000</td><td>$1,890</td></tr>
+          <tr><td>Google Paid</td><td>61</td><td style="color:var(--green)">52%</td><td>38%</td><td style="color:var(--green)">$196,800</td><td>$2,100</td></tr>
+          <tr><td>G2 Intent</td><td>34</td><td style="color:var(--green)">82%</td><td>58%</td><td style="color:var(--green)">$184,000</td><td>$1,200</td></tr>
+          <tr><td>Organic / SEO</td><td>48</td><td style="color:var(--yellow)">31%</td><td>28%</td><td>$92,400</td><td>$890</td></tr>
+          <tr><td>Referral</td><td>15</td><td style="color:var(--green)">73%</td><td>60%</td><td style="color:var(--green)">$73,200</td><td>$420</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="marketing-utm" class="inner-panel">
+    <div class="card">
+      <div class="card-title">GTM + Tracking Setup — New Landing Page Checklist</div>
+      <div class="debug-step"><div class="debug-num pass">1</div><div><div class="debug-title">GTM Container Snippet</div><div class="debug-detail">Paste in &lt;head&gt; and &lt;body&gt; of landing page. Container ID: GTM-XXXX</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">2</div><div><div class="debug-title">GTM Trigger — Form Submission</div><div class="debug-detail">Trigger type: Form Submission → fires on "Book a Demo" button click (ID: demo-form)</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">3</div><div><div class="debug-title">GTM Tags</div><div class="debug-detail">GA4 Event tag: generate_lead | LinkedIn Insight Tag: conversion | Meta Pixel: Lead | HubSpot Analytics: pageview</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">4</div><div><div class="debug-title">HubSpot Form — Hidden UTM Fields</div><div class="debug-detail">Add hidden fields: utm_source, utm_medium, utm_campaign, utm_content, utm_term. Populate via JS from URL params.</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">5</div><div><div class="debug-title">UTM Parameter Standard</div><div class="debug-detail">?utm_source=linkedin&utm_medium=paid&utm_campaign=gtm-engineers-q3&utm_content=carousel-v2&utm_term=gtm+engineer</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">6</div><div><div class="debug-title">Ad Platform Conversion Tracking</div><div class="debug-detail">LinkedIn: set conversion action "Demo Request" using Insight Tag. Google: import GA4 goal. Meta: standard event "Lead".</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">7</div><div><div class="debug-title">HubSpot Lead Source Mapping</div><div class="debug-detail">Map utm_source → HubSpot "Original Source". Verify in Contact Properties after test submission.</div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">LinkedIn CFO Campaign — UTM Configuration</div>
+      <div style="background:var(--surface2);border-radius:0.5rem;padding:0.85rem;font-family:monospace;font-size:0.78rem;margin-bottom:1rem;word-break:break-all">
+        https://lyzr.ai/demo?<span style="color:var(--purple-light)">utm_source=linkedin</span>&<span style="color:var(--green)">utm_medium=paid</span>&<span style="color:var(--orange)">utm_campaign=cfo-fortune500-q3</span>&<span style="color:var(--blue)">utm_content=cfo-pain-carousel</span>&<span style="color:var(--yellow)">utm_term=ai+agent+platform</span>
+      </div>
+      <div style="font-size:0.78rem;color:var(--muted)">Verify in HubSpot: Contacts → filter by utm_campaign = cfo-fortune500-q3 → confirm Original Source = LinkedIn Paid</div>
+    </div>
+  </div>
+
+  <div id="marketing-debug" class="inner-panel">
+    <div class="card">
+      <div class="card-title">Debug: Lead Source = Unknown — Step-by-Step</div>
+      <div class="debug-step"><div class="debug-num fail">1</div><div><div class="debug-title">Check if GTM is firing</div><div class="debug-detail">Open GTM Preview Mode → submit test form → confirm Form Submission trigger fires. If not: check trigger filter or element ID mismatch.</div></div></div>
+      <div class="debug-step"><div class="debug-num fail">2</div><div><div class="debug-title">Check UTM params in URL</div><div class="debug-detail">Open browser Network tab → check landing page URL for utm_source param. If missing: ad campaign links are missing UTM. Fix in ad platform URL builder.</div></div></div>
+      <div class="debug-step"><div class="debug-num warn">3</div><div><div class="debug-title">Check hidden form fields</div><div class="debug-detail">Inspect HubSpot form HTML → find hidden input name="utm_source". Submit form → check Network request body → utm_source should have value. If empty: JS not reading URL params correctly.</div></div></div>
+      <div class="debug-step"><div class="debug-num warn">4</div><div><div class="debug-title">Check HubSpot property mapping</div><div class="debug-detail">HubSpot → Forms → Edit form → check field mapping: hidden field "utm_source" maps to contact property "Original Source Drill-Down 1".</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">5</div><div><div class="debug-title">Check cookie / attribution window</div><div class="debug-detail">HubSpot stores first-touch UTM in cookie (hubspotutk). If visitor previously visited organically, source shows Organic. Check "Latest Source" vs "Original Source" — may be functioning correctly.</div></div></div>
+    </div>
+  </div>
+
+  <div id="marketing-g2" class="inner-panel">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">G2 Buyer Intent — Signal Architecture</div>
+        <div class="g2-signal" style="margin-bottom:1rem">
+          <div class="g2-pulse"></div>
+          <div style="font-size:0.75rem;color:var(--orange);font-weight:700;margin-bottom:0.5rem">LIVE G2 SIGNAL</div>
+          <div style="font-size:0.82rem"><strong>Acme Corp</strong> compared Lyzr AI vs Relevance AI on G2</div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:0.3rem">2 minutes ago • Category: AI Agent Platforms</div>
+        </div>
+        <div class="debug-step"><div class="debug-num pass">1</div><div><div class="debug-title">G2 Buyer Intent API → webhook</div><div class="debug-detail">G2 sends intent event → n8n webhook receives → extracts company domain + competing products viewed</div></div></div>
+        <div class="debug-step"><div class="debug-num pass">2</div><div><div class="debug-title">Domain match in HubSpot</div><div class="debug-detail">n8n → HubSpot API: find contact by company domain → if match, update score + add note</div></div></div>
+        <div class="debug-step"><div class="debug-num pass">3</div><div><div class="debug-title">Score assignment</div><div class="debug-detail">G2 intent signal adds +30 to existing score. Reason: high purchase intent — actively comparing vendors</div></div></div>
+        <div class="debug-step"><div class="debug-num pass">4</div><div><div class="debug-title">Routing</div><div class="debug-detail">If existing contact → route to account owner. If new → geo round-robin. Channel: #high-intent-signals</div></div></div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">G2 Signal Score Logic</div>
+          <div style="font-size:0.82rem;margin-bottom:1rem">
+            <div style="margin-bottom:0.5rem">Base score from profile: <strong style="color:var(--purple-light)">62</strong></div>
+            <div style="margin-bottom:0.5rem">+ G2 intent signal: <strong style="color:var(--orange)">+30</strong></div>
+            <div style="margin-bottom:0.5rem">+ Compared direct competitor: <strong style="color:var(--orange)">+5</strong></div>
+            <div style="padding-top:0.5rem;border-top:1px solid var(--border)">Final score: <strong style="color:var(--green);font-size:1.1rem">97 — HIGH PRIORITY</strong></div>
+          </div>
+        </div>
+        <div class="slack-wrap">
+          <div class="slack-header"><span style="color:#e8912d">▸</span><span class="slack-channel">#high-intent-signals</span></div>
+          <div class="slack-body">
+            <div class="slack-msg">
+              <div class="slack-avatar" style="background:#e8912d">G2</div>
+              <div class="slack-msg-content">
+                <span class="slack-sender">Lyzr Lead Agent</span><span class="slack-time">just now</span>
+                <div class="slack-text">🎯 <strong>G2 Intent Signal Detected</strong></div>
+                <div class="slack-attachment">
+                  <div class="slack-att-title">⚡ HIGH PRIORITY — Score: 97</div>
+                  <div class="slack-att-field"><span class="slack-att-key">Company:</span><span class="slack-att-val">Acme Corp</span></div>
+                  <div class="slack-att-field"><span class="slack-att-key">Signal:</span><span class="slack-att-val">Compared Lyzr vs Relevance AI</span></div>
+                  <div class="slack-att-field"><span class="slack-att-key">Contact:</span><span class="slack-att-val">James Wu, VP Eng</span></div>
+                  <div class="slack-att-field"><span class="slack-att-key">Assigned:</span><span class="slack-att-val">Sarah K (Account Owner)</span></div>
+                  <div class="slack-att-field"><span class="slack-att-key">Action:</span><span class="slack-att-val">Reach out in &lt;1hr 🚀</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PAGE: CEO REPORT -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div id="page-ceo" class="page">
+  <div class="page-header">
+    <div class="page-title">CEO Weekly Report</div>
+    <div class="page-sub">Auto-generated every Monday 9am • Data from HubSpot + Ad Platforms + CRM</div>
+  </div>
+
+  <div class="grid4" style="margin-bottom:1rem">
+    <div class="stat-card"><div class="stat-val" style="color:var(--purple-light)">247</div><div class="stat-label">MQLs by Source</div><div class="stat-change up">↑ 18% WoW</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--green)">34%</div><div class="stat-label">Demo Booking Rate</div><div class="stat-change up">↑ 6% WoW</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--orange)">14min</div><div class="stat-label">SDR First Touch SLA</div><div class="stat-change up">↓ 10min vs 24hr target</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--yellow)">$830K</div><div class="stat-label">Pipeline Generated</div><div class="stat-change up">↑ $120K WoW</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Data Sources — Where Each Metric Comes From</div>
+      <div style="font-size:0.8rem">
+        <div style="display:flex;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border)"><span style="color:var(--purple-light);min-width:140px">MQLs by source</span><span style="color:var(--muted)">HubSpot → Contacts → filter by Lifecycle = MQL + date range → group by Original Source</span></div>
+        <div style="display:flex;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border)"><span style="color:var(--purple-light);min-width:140px">Demo booking rate</span><span style="color:var(--muted)">HubSpot Meetings → booked demos ÷ total MQLs in period</span></div>
+        <div style="display:flex;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--border)"><span style="color:var(--purple-light);min-width:140px">SDR response SLA</span><span style="color:var(--muted)">HubSpot → Activity → first email/note date minus contact create date, averaged by owner</span></div>
+        <div style="display:flex;gap:0.5rem;padding:0.5rem 0"><span style="color:var(--purple-light);min-width:140px">Pipeline generated</span><span style="color:var(--muted)">HubSpot Deals → sum of deal value where first touch source = marketing, closed in period</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Report Automation — How It's Built</div>
+      <div class="debug-step"><div class="debug-num pass">1</div><div><div class="debug-title">n8n Schedule Trigger</div><div class="debug-detail">Every Monday 9:00 AM IST</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">2</div><div><div class="debug-title">HubSpot API calls</div><div class="debug-detail">Pull MQLs, deals, activity data for last 7 days via HubSpot Analytics API</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">3</div><div><div class="debug-title">Ad Platform APIs</div><div class="debug-detail">LinkedIn Marketing API + Google Ads API → spend, impressions, CPL by campaign</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">4</div><div><div class="debug-title">Claude formats report</div><div class="debug-detail">Raw data → Claude API → structured summary with key insights and recommendations</div></div></div>
+      <div class="debug-step"><div class="debug-num pass">5</div><div><div class="debug-title">Deliver to Slack + Email</div><div class="debug-detail">n8n → post to #weekly-report Slack channel + email to CEO@lyzr.ai</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PAGE: DOCUMENTATION -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div id="page-docs" class="page">
+  <div class="page-header">
+    <div class="page-title">Assignment Documentation — Part 1, 2 & 3</div>
+    <div class="page-sub">Written answers alongside live simulation. Built by Venkat Kanna Gudla.</div>
+  </div>
+
+  <div class="inner-tabs">
+    <button class="inner-tab active" onclick="showInner('docs','p1')">Part 1: System</button>
+    <button class="inner-tab" onclick="showInner('docs','p2')">Part 2: GTM & Tracking</button>
+    <button class="inner-tab" onclick="showInner('docs','p3')">Part 3: Operations</button>
+  </div>
+
+  <div id="docs-p1" class="inner-panel active">
+    <div class="card">
+      <div class="card-title">Q1 — Complete Lead Journey: "Book a Demo" → SDR Slack Notification</div>
+      <div style="font-size:0.83rem;line-height:1.8">
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">1. Click Event (Browser)</strong> — Visitor clicks "Book a Demo". GTM listens via Click trigger → fires GA4 event (button_click), LinkedIn Insight Tag (conversion), Meta Pixel (Lead), HubSpot tracking (pageview).</p>
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">2. Form Capture (HubSpot iframe)</strong> — Form embedded as HubSpot iframe. On submit: hidden UTM fields populate from URL params. HubSpot creates/updates contact record with all field values + UTM source.</p>
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">3. Webhook to Vercel</strong> — HubSpot form submission triggers webhook to Vercel serverless function. Vercel edge function receives lead payload in &lt;50ms globally.</p>
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">4. Apollo Enrichment</strong> — Vercel function calls Apollo API with work email. Apollo returns: company size, funding stage, industry, LinkedIn URL, tech stack, revenue estimate. Data written back to HubSpot contact properties.</p>
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">5. Lead Scoring Agent</strong> — Scoring function runs on enriched data. Weighs 5 factors (size, title, location, email type, source). Calculates total score. Assigns priority: High (≥80) / Medium (50-79) / Low (&lt;50).</p>
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">6. Geo Round-Robin Assignment</strong> — Score + region determines SDR pool. Round-robin rotates within that pool. Contact owner updated in HubSpot. Assignment logged.</p>
+        <p><strong style="color:var(--purple-light)">7. Slack Notification</strong> — Slack API posts to #new-leads or #high-priority-leads depending on score. Message includes: name, company, score, priority, UTM source, assigned SDR, and direct HubSpot link.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Q2 — Score Estimate: VP Engineering, 500-person company, US, LinkedIn Paid, Work Email</div>
+      <div style="font-size:0.83rem">
+        <table style="margin-bottom:1rem"><thead><tr><th>Factor</th><th>Value</th><th>Score</th><th>Reasoning</th></tr></thead><tbody>
+          <tr><td>Company Size</td><td>500 employees</td><td style="color:var(--green)">+25</td><td>Large company, real budget authority</td></tr>
+          <tr><td>Job Title</td><td>VP Engineering</td><td style="color:var(--green)">+20</td><td>Senior IC, technical buyer, likely decision-maker</td></tr>
+          <tr><td>Location</td><td>United States</td><td style="color:var(--green)">+20</td><td>Primary market, highest purchase intent region</td></tr>
+          <tr><td>Email Type</td><td>Work email</td><td style="color:var(--green)">+15</td><td>Work email = serious inquiry, not curiosity</td></tr>
+          <tr><td>Lead Source</td><td>LinkedIn Paid</td><td style="color:var(--green)">+15</td><td>Paid = intentional click, higher conversion historically</td></tr>
+          <tr><td><strong>TOTAL</strong></td><td></td><td style="color:var(--green);font-size:1.1rem"><strong>95</strong></td><td><span class="badge badge-high">HIGH PRIORITY</span></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Q3 — Geo-Based Round-Robin: Why & Failure Mode</div>
+      <div style="font-size:0.83rem;line-height:1.8">
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">Why geo-based:</strong> Time zone alignment is the core reason. A US lead assigned to an India SDR gets contacted 9-13 hours later — the lead is cold. Geo routing ensures first contact happens within business hours of the prospect's region.</p>
+        <p style="margin-bottom:0.75rem"><strong style="color:var(--purple-light)">Secondary benefits:</strong> Cultural context, language nuance, regional compliance awareness (GDPR for Europe), and accountability — each SDR owns their region's numbers.</p>
+        <p><strong style="color:var(--red)">Failure mode:</strong> System assigns wrong region's SDR → SDR sees lead at 2am their time → ignores until morning → lead has moved on or booked with competitor. High-priority leads have 5-minute response windows in best-in-class GTM. A wrong geo assignment can waste that window entirely. Fix: always include timezone-aware availability check before assignment.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="docs-p2" class="inner-panel">
+    <div class="card">
+      <div class="card-title">Q1 — Tracking Components for New Landing Page</div>
+      <div style="font-size:0.83rem;line-height:1.7">
+        <p><strong style="color:var(--purple-light)">GTM:</strong> Container snippet in &lt;head&gt; and &lt;body&gt;. Form Submission trigger on demo form. Tags: GA4 Lead event, LinkedIn Insight Tag conversion, Meta Pixel Lead, HubSpot tracking code.</p>
+        <p><strong style="color:var(--purple-light)">HubSpot Form:</strong> Embedded as iframe with hidden fields: utm_source, utm_medium, utm_campaign, utm_content, utm_term. JS reads URL params on page load and populates hidden fields before submission.</p>
+        <p><strong style="color:var(--purple-light)">UTM Parameters:</strong> All ad links must include full UTM string. No UTM = Source Unknown. Use a UTM builder template and enforce as campaign launch gate.</p>
+        <p><strong style="color:var(--purple-light)">Conversion pixels:</strong> LinkedIn: set "Demo Request" conversion event in Campaign Manager using Insight Tag. Google: import GA4 goal as Google Ads conversion. Meta: configure standard Lead event via Pixel.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Q3 — Debug: Lead Source = Unknown</div>
+      <div style="font-size:0.83rem">Check in this order: (1) GTM Preview Mode — confirm trigger fires on form submit. (2) URL — check utm_source param present in landing page URL. (3) Form hidden fields — inspect HTML, confirm utm_source field exists and has value on submit. (4) HubSpot property mapping — confirm hidden field maps to correct contact property. (5) Attribution model — HubSpot uses first-touch for "Original Source" — verify if lead visited organically before clicking the ad (would show Organic, not Unknown — this is correct behaviour).</div>
+    </div>
+  </div>
+
+  <div id="docs-p3" class="inner-panel">
+    <div class="card">
+      <div class="card-title">Q1 — SLA Breach: 3 High Priority Leads, No Response, 4 Hours</div>
+      <div style="font-size:0.83rem;line-height:1.7">
+        <p><strong style="color:var(--red)">Immediate:</strong> Manually @mention all 3 assigned SDRs in Slack with lead details. If no response in 10 minutes, re-assign to next available SDR. Send a holding message to each lead: "Our team will reach out within the hour."</p>
+        <p><strong style="color:var(--purple-light)">Prevention:</strong> Build n8n workflow — if lead.score ≥ 80 AND time_since_created > 120 mins AND no activity logged → auto-ping SDR. At 3 hours → ping manager. At 4 hours → auto-reassign and log incident. Weekly SLA report to team lead.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Q3 — G2 Buyer Intent Integration Proposal</div>
+      <div style="font-size:0.83rem;line-height:1.7">
+        <p><strong style="color:var(--purple-light)">Integration:</strong> G2 Buyer Intent API → webhook to n8n. n8n extracts company domain + competitor viewed. Looks up HubSpot by domain. If contact exists → update score (+30) + add timeline note. If new → create contact + geo route.</p>
+        <p><strong style="color:var(--orange)">Score assigned: +30</strong> — G2 comparison = highest purchase intent signal short of booking a demo. Comparing competitors means active evaluation, budget approved, decision imminent.</p>
+        <p><strong style="color:var(--purple-light)">Routing:</strong> Existing contact → assigned to account owner directly (skip round-robin). New contact → geo round-robin for region. Channel: #high-intent-signals (separate from #new-leads for noise management).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'))
+  document.getElementById('page-'+id).classList.add('active')
+  event.target.classList.add('active')
+}
+
+function showInner(page, panel){
+  const prefix = page+'-'
+  document.querySelectorAll('[id^="'+prefix+'"]').forEach(p=>{
+    if(p.classList.contains('inner-panel')) p.classList.remove('active')
+  })
+  document.querySelectorAll('.inner-tab').forEach(t=>t.classList.remove('active'))
+  document.getElementById(prefix+panel).classList.add('active')
+  event.target.classList.add('active')
+}
+
+// ═══════════════════════════════════════════════════
+// SCENARIOS
+// ═══════════════════════════════════════════════════
+const scenarios = {
+  vp_eng: {
+    fname:'James', lname:'Wu', email:'james@stripe.com',
+    company:'Stripe', title:'vp', size:'large',
+    location:'us', source:'linkedin_paid'
+  },
+  cfo_f500: {
+    fname:'Patricia', lname:'Moore', email:'p.moore@enterprise.com',
+    company:'Fortune 500 Corp', title:'c_suite', size:'enterprise',
+    location:'us', source:'g2_intent'
+  },
+  intern: {
+    fname:'Tom', lname:'Harvey', email:'tom.harvey@gmail.com',
+    company:'Small Startup', title:'student', size:'startup',
+    location:'other', source:'direct'
+  },
+  sla_breach: {
+    fname:'Marcus', lname:'Bell', email:'marcus@figma.com',
+    company:'Figma', title:'vp', size:'large',
+    location:'us', source:'google_paid'
+  }
+}
+
+function loadScenario(key){
+  document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'))
+  event.currentTarget.classList.add('active')
+  const s = scenarios[key]
+  document.getElementById('f-fname').value = s.fname
+  document.getElementById('f-lname').value = s.lname
+  document.getElementById('f-email').value = s.email
+  document.getElementById('f-company').value = s.company
+  document.getElementById('f-title').value = s.title
+  document.getElementById('f-size').value = s.size
+  document.getElementById('f-location').value = s.location
+  document.getElementById('f-source').value = s.source
+  // Update UTM
+  const utmMap = {
+    linkedin_paid: 'utm_source=linkedin&utm_medium=paid&utm_campaign=gtm-engineers-q3',
+    google_paid: 'utm_source=google&utm_medium=paid&utm_campaign=ai-agent-platform',
+    g2_intent: 'utm_source=g2&utm_medium=intent&utm_campaign=buyer-intent',
+    organic: 'utm_source=google&utm_medium=organic',
+    direct: '',
+    referral: 'utm_source=referral&utm_medium=partner'
+  }
+  document.getElementById('utm-display').textContent = utmMap[s.source] || 'utm_source=direct'
+  if(key === 'sla_breach'){
+    runSimulation(true)
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SCORING ENGINE
+// ═══════════════════════════════════════════════════
+function calcScore(){
+  const title = document.getElementById('f-title').value
+  const size = document.getElementById('f-size').value
+  const location = document.getElementById('f-location').value
+  const email = document.getElementById('f-email').value
+  const source = document.getElementById('f-source').value
+
+  const scores = {
+    title: {c_suite:25, vp:20, director:15, manager:10, individual:5, student:0},
+    size: {enterprise:25, large:20, mid:15, smb:8, startup:3},
+    location: {us:20, europe:15, india:10, other:5},
+    email: email.includes('gmail')||email.includes('yahoo')||email.includes('hotmail') ? 0 : 15,
+    source: {linkedin_paid:15, google_paid:12, g2_intent:18, organic:8, direct:5, referral:10}
+  }
+
+  const breakdown = [
+    {label:'Company Size', score: scores.size[size]||5, max:25, color:'#7c3aed'},
+    {label:'Job Title / Seniority', score: scores.title[title]||5, max:25, color:'#a78bfa'},
+    {label:'Location / Region', score: scores.location[location]||5, max:20, color:'#3b82f6'},
+    {label:'Email Type', score: scores.email, max:15, color:'#22c55e'},
+    {label:'Lead Source', score: scores.source[source]||5, max:18, color:'#f97316'},
+  ]
+  const total = breakdown.reduce((a,b)=>a+b.score,0)
+  return {breakdown, total}
+}
+
+function getPriority(score){
+  if(score>=80) return {label:'HIGH', class:'badge-high', channel:'#high-priority-leads'}
+  if(score>=50) return {label:'MEDIUM', class:'badge-medium', channel:'#new-leads'}
+  return {label:'LOW', class:'badge-low', channel:'#low-priority-leads'}
+}
+
+const sdrs = [
+  {name:'Sarah K', region:'US-East', color:'#7c3aed', regions:['us']},
+  {name:'Alex M', region:'US-West', color:'#3b82f6', regions:['us']},
+  {name:'Lena H', region:'Europe', color:'#22c55e', regions:['europe']},
+  {name:'Ravi S', region:'APAC/India', color:'#f97316', regions:['india','other']},
+]
+
+let rrIndex = {us:0, europe:0, india:0, other:0}
+
+function assignSDR(location){
+  const pool = sdrs.filter(s=>s.regions.includes(location))
+  if(!pool.length) return sdrs[0]
+  const key = location
+  const assigned = pool[rrIndex[key] % pool.length]
+  rrIndex[key]++
+  return assigned
+}
+
+// ═══════════════════════════════════════════════════
+// SIMULATION
+// ═══════════════════════════════════════════════════
+function resetSim(){
+  ;['score-output','apollo-output','sdr-output','slack-output','sla-output'].forEach(id=>{
+    const el = document.getElementById(id)
+    if(el) el.style.display='none'
+  })
+  ;['ps-gtm','ps-vercel','ps-apollo','ps-score','ps-hubspot','ps-route','ps-slack'].forEach(id=>{
+    document.getElementById(id).className='pipeline-dot'
+  })
+  ;['pl-1','pl-2','pl-3','pl-4','pl-5','pl-6'].forEach(id=>{
+    document.getElementById(id).className='pipeline-line'
+  })
+  document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'))
+}
+
+async function runSimulation(isSLA=false){
+  resetSim()
+  const fname = document.getElementById('f-fname').value || 'Sarah'
+  const lname = document.getElementById('f-lname').value || 'Chen'
+  const email = document.getElementById('f-email').value || 'sarah@company.com'
+  const company = document.getElementById('f-company').value || 'TechCorp'
+  const location = document.getElementById('f-location').value
+  const source = document.getElementById('f-source').value
+
+  const steps = [
+    {dot:'ps-gtm', line:'pl-1', delay:400},
+    {dot:'ps-vercel', line:'pl-2', delay:800},
+    {dot:'ps-apollo', line:'pl-3', delay:1400},
+    {dot:'ps-score', line:'pl-4', delay:2000},
+    {dot:'ps-hubspot', line:'pl-5', delay:2600},
+    {dot:'ps-route', line:'pl-6', delay:3200},
+    {dot:'ps-slack', line:null, delay:3800},
+  ]
+
+  // Animate pipeline
+  steps.forEach((s,i)=>{
+    setTimeout(()=>{
+      // Previous dot done
+      if(i>0) document.getElementById(steps[i-1].dot).className='pipeline-dot done'
+      document.getElementById(s.dot).className='pipeline-dot active'
+      if(s.line) document.getElementById(s.line).className='pipeline-line done'
+    }, s.delay)
+  })
+
+  // Show Apollo enrichment at step 3
+  setTimeout(()=>{
+    const apolloMap = {
+      enterprise:['1000+','Series D+','$50M+ ARR'],
+      large:['500-999','Series C','$10-50M ARR'],
+      mid:['100-499','Series B','$2-10M ARR'],
+      smb:['10-99','Seed/Series A','<$2M ARR'],
+      startup:['1-9','Pre-seed','Early stage']
+    }
+    const sizeKey = document.getElementById('f-size').value
+    const data = apolloMap[sizeKey] || apolloMap.mid
+    document.getElementById('apollo-data').innerHTML = `
+      <div><span style="color:var(--muted);font-size:0.72rem">Company</span><div style="font-weight:600">${company}</div></div>
+      <div><span style="color:var(--muted);font-size:0.72rem">Employees</span><div style="font-weight:600">${data[0]}</div></div>
+      <div><span style="color:var(--muted);font-size:0.72rem">Stage</span><div style="font-weight:600">${data[1]}</div></div>
+      <div><span style="color:var(--muted);font-size:0.72rem">Est. Revenue</span><div style="font-weight:600">${data[2]}</div></div>
+      <div><span style="color:var(--muted);font-size:0.72rem">Industry</span><div style="font-weight:600">B2B SaaS</div></div>
+      <div><span style="color:var(--muted);font-size:0.72rem">LinkedIn</span><div style="font-weight:600;color:var(--blue)">linkedin.com/in/${fname.toLowerCase()}</div></div>
+    `
+    document.getElementById('apollo-output').style.display='block'
+  }, 1400)
+
+  // Show score at step 4
+  setTimeout(()=>{
+    const {breakdown, total} = calcScore()
+    const priority = getPriority(total)
+
+    document.getElementById('score-output').style.display='block'
+    document.getElementById('priority-badge').innerHTML = `<span class="badge ${priority.class}">● ${priority.label}</span>`
+    document.getElementById('score-summary').textContent = `Routed to ${priority.channel}`
+
+    // Animate score number
+    let current = 0
+    const interval = setInterval(()=>{
+      current = Math.min(current+2, total)
+      document.getElementById('score-num').textContent = current
+      // Ring
+      const offset = 251.2 - (251.2 * current/100)
+      document.getElementById('score-ring-circle').style.strokeDashoffset = offset
+      const ringColor = total>=80?'var(--green)':total>=50?'var(--yellow)':'var(--red)'
+      document.getElementById('score-ring-circle').style.stroke = ringColor
+      if(current>=total) clearInterval(interval)
+    }, 20)
+
+    // Score bars
+    document.getElementById('score-factors').innerHTML = breakdown.map(f=>`
+      <div class="score-factor">
+        <div class="score-factor-header">
+          <span>${f.label}</span>
+          <span style="color:${f.color};font-weight:700">+${f.score}</span>
+        </div>
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" style="background:${f.color};width:${(f.score/f.max*100)}%"></div>
+        </div>
+      </div>
+    `).join('')
+  }, 2000)
+
+  // SDR assignment at step 6
+  setTimeout(()=>{
+    const assigned = assignSDR(location)
+    const {total} = calcScore()
+    const priority = getPriority(total)
+
+    document.getElementById('sdr-cards').innerHTML = sdrs.map(s=>{
+      const isAssigned = s.name === assigned.name
+      return `
+        <div class="sdr-card ${isAssigned?'assigned':''}">
+          <div class="sdr-avatar" style="background:${isAssigned?'var(--green)':s.color}">${s.name[0]}</div>
+          <div class="sdr-name">${s.name}</div>
+          <div class="sdr-region">${s.region}</div>
+          <div class="sdr-status" style="color:${isAssigned?'var(--green)':'var(--muted)'}">
+            ${isAssigned?'✓ Assigned':'Available'}
+          </div>
+        </div>
+      `
+    }).join('')
+
+    document.getElementById('rr-logic').innerHTML = `
+      <strong>Why ${assigned.name}?</strong> Lead is from region: <strong>${location.toUpperCase()}</strong>.
+      ${assigned.name} owns ${assigned.region} queue. Round-robin position: slot ${(rrIndex[location]||1)}.
+      ${priority.label === 'HIGH' ? '⚡ HIGH priority — notified immediately via Slack @mention.' : 'Normal queue routing applied.'}
+    `
+    document.getElementById('sdr-output').style.display='block'
+  }, 3200)
+
+  // Slack notification at step 7
+  setTimeout(()=>{
+    const {total} = calcScore()
+    const priority = getPriority(total)
+    const assigned = assignSDR(location)
+    const srcLabels = {linkedin_paid:'LinkedIn Paid Ad',google_paid:'Google Paid Ad',g2_intent:'G2 Intent Signal',organic:'Organic Search',direct:'Direct',referral:'Referral'}
+    const titleLabels = {c_suite:'C-Suite Executive',vp:'VP / Vice President',director:'Director',manager:'Manager',individual:'Individual Contributor',student:'Student / Intern'}
+
+    document.getElementById('slack-msg-container').innerHTML = `
+      <div class="slack-header">
+        <span style="color:#e8912d">▸</span>
+        <span class="slack-channel">${priority.channel}</span>
+      </div>
+      <div class="slack-body">
+        <div class="slack-msg">
+          <div class="slack-avatar">LA</div>
+          <div class="slack-msg-content">
+            <span class="slack-sender">Lyzr Lead Agent</span>
+            <span class="slack-time">just now</span>
+            <div class="slack-text">
+              ${priority.label==='HIGH'?'🔥':'📋'} New ${priority.label} priority lead assigned to <strong>@${assigned.name}</strong>
+            </div>
+            <div class="slack-attachment" style="border-color:${total>=80?'var(--green)':total>=50?'var(--yellow)':'var(--red)'}">
+              <div class="slack-att-title" style="color:${total>=80?'var(--green)':total>=50?'var(--yellow)':'var(--red)'}">
+                ${priority.label} PRIORITY — Score: ${total}/100
+              </div>
+              <div class="slack-att-field"><span class="slack-att-key">Name:</span><span class="slack-att-val">${fname} ${lname}</span></div>
+              <div class="slack-att-field"><span class="slack-att-key">Title:</span><span class="slack-att-val">${titleLabels[document.getElementById('f-title').value]}</span></div>
+              <div class="slack-att-field"><span class="slack-att-key">Company:</span><span class="slack-att-val">${company}</span></div>
+              <div class="slack-att-field"><span class="slack-att-key">Email:</span><span class="slack-att-val">${email}</span></div>
+              <div class="slack-att-field"><span class="slack-att-key">Source:</span><span class="slack-att-val">${srcLabels[source]||source}</span></div>
+              <div class="slack-att-field"><span class="slack-att-key">Assigned to:</span><span class="slack-att-val">${assigned.name} (${assigned.region})</span></div>
+              <div class="slack-att-field"><span class="slack-att-key">HubSpot:</span><span class="slack-att-val" style="color:var(--blue)">View Contact →</span></div>
+              ${priority.label==='HIGH'?'<div style="margin-top:0.5rem;font-size:0.75rem;color:var(--red)">⚡ SLA: Respond within 30 minutes</div>':''}
+            </div>
+          </div>
+        </div>
+      </div>
+    `
+    document.getElementById('slack-output').style.display='block'
+
+    // Mark last pipeline dot done
+    document.getElementById('ps-slack').className='pipeline-dot done'
+  }, 3800)
+
+  // SLA breach mode
+  if(isSLA){
+    setTimeout(()=>{
+      document.getElementById('sla-output').style.display='block'
+    }, 4500)
+  }
+}
+
+function resetSim(){
+  ;['score-output','apollo-output','sdr-output','slack-output','sla-output'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.style.display='none'
+  })
+  ;['ps-gtm','ps-vercel','ps-apollo','ps-score','ps-hubspot','ps-route','ps-slack'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.className='pipeline-dot'
+  })
+  ;['pl-1','pl-2','pl-3','pl-4','pl-5','pl-6'].forEach(id=>{
+    const el = document.getElementById(id); if(el) el.className='pipeline-line'
+  })
+  document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'))
+}
+</script>
+</body>
+</html>
