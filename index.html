@@ -375,8 +375,8 @@ tr:hover td{background:rgba(255,255,255,0.02)}
         <div class="sla-title">SLA BREACH DETECTED — 3 HIGH PRIORITY LEADS UNCONTACTED (4+ HOURS)</div>
         <div style="color:var(--muted);font-size:0.78rem;margin-top:0.3rem">Immediate actions triggered: Manager notified in #sdr-alerts • Auto-escalation message sent to leads • Round-robin pool paused pending review</div>
         <div style="margin-top:0.75rem;display:flex;gap:0.5rem">
-          <button class="btn btn-sm" style="background:var(--red);color:#fff">Notify Manager</button>
-          <button class="btn btn-sm btn-ghost">View Prevention Plan</button>
+          <button class="btn btn-sm" style="background:var(--red);color:#fff" onclick="notifyManager()">Notify Manager</button>
+          <button class="btn btn-sm btn-ghost" onclick="viewPreventionPlan()">View Prevention Plan</button>
         </div>
       </div>
     </div>
@@ -1054,6 +1054,35 @@ function resetSim(){
     const el = document.getElementById(id); if(el) el.className='pipeline-line'
   })
   document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'))
+}
+
+function notifyManager(){
+  const btn = event.currentTarget
+  btn.textContent = '✓ Manager Notified'
+  btn.style.background = 'var(--green)'
+  btn.disabled = true
+  // Show fake Slack confirmation
+  const slaText = document.querySelector('.sla-text')
+  const confirm = document.createElement('div')
+  confirm.style.cssText = 'margin-top:0.6rem;padding:0.5rem 0.75rem;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:0.4rem;font-size:0.75rem;color:var(--green)'
+  confirm.textContent = '✓ Slack message sent to #sdr-alerts — @SDRManager notified with 3 lead links'
+  slaText.appendChild(confirm)
+}
+
+function viewPreventionPlan(){
+  // Switch to SDR tab and scroll to prevention section
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'))
+  document.getElementById('page-sdr').classList.add('active')
+  document.querySelectorAll('.nav-tab')[1].classList.add('active')
+  setTimeout(()=>{
+    const target = document.querySelector('#page-sdr .sla-alert')
+    if(target) target.scrollIntoView({behavior:'smooth', block:'center'})
+    // Highlight it briefly
+    target.style.transition = 'box-shadow 0.3s'
+    target.style.boxShadow = '0 0 0 3px var(--red)'
+    setTimeout(()=>{ target.style.boxShadow = '' }, 2000)
+  }, 100)
 }
 </script>
 </body>
